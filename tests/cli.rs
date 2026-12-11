@@ -928,3 +928,38 @@ fn markdown_style_emits_a_valid_gfm_table() {
     assert!(stdout.contains("blank +"), "table: {stdout}");
     assert!(!stdout.contains("| blank |"), "table: {stdout}");
 }
+
+#[cfg(feature = "toml")]
+#[test]
+fn toml_pr_splits_comment_and_source_churn() {
+    let repo = Repo::new();
+    repo.commit("Cargo.toml", "[package]\nname = \"demo\"\n", "base");
+    repo.branch("feature");
+    repo.commit(
+        "Cargo.toml",
+        concat!(
+            "[package]\n",                        // code: unchanged
+            "name = \"demo\"\n",                  // code: unchanged
+            "\n",                                 // blank
+            "# Where the demo listens.\n",        // comment
+            "[server]\n",                         // source
+            "port = 8080  # the listen port\n",    // source: trailing comment
+            "host = \"#not-a-comment\"\n",       // source: hash inside a string
+        ),
+        "serve",
+    );
+
+    // Churn is 5: a blank, a comment, and three source lines (the trailing
+    // comment and the in-string hash both stay source).
+    let within = repo.gloc(&["--base", "main", "--max-total", "5"]);
+    assert!(
+        within.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&within.stderr)
+    );
+    let over = repo.gloc(&["--base", "main", "--max-total", "4"]);
+    assert_eq!(over.status.code(), Some(1));
+
+    let src_over = repo.gloc(&["--base", "main", "--max-src", "2"]);
+    assert_eq!(src_over.status.code(), Some(1));
+}

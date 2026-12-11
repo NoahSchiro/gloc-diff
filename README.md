@@ -48,6 +48,7 @@ max-total = 1000
 - [x] HTML / CSS (separate `html` and `css` features)
 - [x] C
 - [x] C++
+- [x] TOML
 - [x] Java
 - [x] Go
 
