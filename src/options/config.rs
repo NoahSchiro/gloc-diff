@@ -21,6 +21,8 @@ pub struct Config {
     pub limits: Limits,
     /// Whether whitespace-only changes are skipped when diffing.
     pub ignore_whitespace: bool,
+    /// Whether to print the compact churn table.
+    pub simple: bool,
 }
 
 /// Options as written in `.gloc.toml`. Same keys as the CLI flags.
@@ -36,6 +38,7 @@ struct FileOptions {
     max_test: Option<u64>,
     max_total: Option<u64>,
     ignore_whitespace: bool,
+    simple: bool,
 }
 
 impl FileOptions {
@@ -54,6 +57,7 @@ impl FileOptions {
                 max_total: self.max_total,
             },
             ignore_whitespace: self.ignore_whitespace,
+            simple: self.simple,
         }
     }
 }
@@ -161,6 +165,7 @@ mod tests {
                 "exclude-re = [\"vend\"]\n",
                 "no-gitignore = true\n",
                 "ignore-whitespace = true\n",
+                "simple = true\n",
                 "max-src = 500\n",
                 "max-test = 400\n",
                 "max-total = 300\n",
@@ -173,6 +178,7 @@ mod tests {
         assert_eq!(config.filters.exclude_re, ["vend"]);
         assert!(config.filters.no_gitignore);
         assert!(config.ignore_whitespace);
+        assert!(config.simple);
         assert_eq!(config.limits.max_src, Some(500));
         assert_eq!(config.limits.max_test, Some(400));
         assert_eq!(config.limits.max_total, Some(300));

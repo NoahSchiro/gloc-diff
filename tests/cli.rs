@@ -899,6 +899,26 @@ fn max_src_and_max_test_gate_their_buckets() {
 }
 
 #[test]
+fn config_file_can_request_the_simple_table() {
+    let repo = Repo::new();
+    repo.commit(".gloc.toml", "simple = true\n", "config");
+    repo.commit("src/lib.rs", "fn a()\n", "base");
+    repo.branch("feature");
+    repo.commit("src/lib.rs", "fn a()\nfn b()\n", "grow");
+
+    // No flag needed: the config file switches to the compact table.
+    let out = repo.gloc(&["--base", "main"]);
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("source +/-"), "table: {stdout}");
+    assert!(!stdout.contains("blank +"), "table: {stdout}");
+}
+
+#[test]
 fn markdown_style_emits_a_valid_gfm_table() {
     let repo = Repo::new();
     repo.commit("src/lib.rs", "fn a()\n", "base");
@@ -951,7 +971,7 @@ fn simple_flag_prints_the_source_columns_only() {
     );
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("source +/-"), "table: {stdout}");
-    assert!(stdout.contains("+2/-0"), "table: {stdout}");
+    assert!(stdout.contains("+2 / -0"), "table: {stdout}");
     assert!(stdout.contains("source churn"), "table: {stdout}");
     assert!(!stdout.contains("blank"), "table: {stdout}");
     assert!(!stdout.contains("comment"), "table: {stdout}");

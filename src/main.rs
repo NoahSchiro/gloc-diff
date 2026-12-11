@@ -50,6 +50,7 @@ fn run(args: &Args) -> Result<ExitCode, Box<dyn std::error::Error>> {
     let filters = filter::Filters::merge(args.filters(), config.filters);
     let limits = limits::Limits::merge(args.limits(), config.limits);
     let ignore_whitespace = args.ignore_whitespace || config.ignore_whitespace;
+    let simple = args.simple || config.simple;
 
     let diff_text = git::diff_range(&args.base, &args.head, ignore_whitespace)?;
     let files = diff::parse_diff(&diff_text);
@@ -88,7 +89,7 @@ fn run(args: &Args) -> Result<ExitCode, Box<dyn std::error::Error>> {
         if let Some(depth) = args.depth {
             counts = count::rollup(counts, depth);
         }
-        print_table(&counts, total, args.style, args.simple, args.depth);
+        print_table(&counts, total, args.style, simple, args.depth);
     }
 
     let failed = exceeded("src", total.source.churn(), limits.max_src)
