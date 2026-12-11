@@ -75,6 +75,10 @@ pub struct Args {
     /// Only print the total churn for the entire repo.
     #[arg(long, conflicts_with = "depth")]
     pub total_only: bool,
+
+    /// Print a compact table with only file, source +/-, and source churn.
+    #[arg(long, conflicts_with = "total_only")]
+    pub simple: bool,
 }
 
 /// Border style of the churn table, one of the tabled presets.

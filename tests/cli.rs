@@ -928,3 +928,31 @@ fn markdown_style_emits_a_valid_gfm_table() {
     assert!(stdout.contains("blank +"), "table: {stdout}");
     assert!(!stdout.contains("| blank |"), "table: {stdout}");
 }
+
+#[test]
+fn simple_flag_prints_the_source_columns_only() {
+    let repo = Repo::new();
+    repo.commit("src/lib.rs", "fn a()\n", "base");
+    repo.branch("feature");
+    repo.commit("src/lib.rs", "fn a()\nfn b()\nfn c()\n", "grow");
+
+    // The default table carries every bucket.
+    let out = repo.gloc(&["--base", "main"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("blank +"), "table: {stdout}");
+    assert!(stdout.contains("source +"), "table: {stdout}");
+
+    // --simple collapses them into one signed source column plus its sum.
+    let out = repo.gloc(&["--base", "main", "--simple"]);
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("source +/-"), "table: {stdout}");
+    assert!(stdout.contains("+2/-0"), "table: {stdout}");
+    assert!(stdout.contains("source churn"), "table: {stdout}");
+    assert!(!stdout.contains("blank"), "table: {stdout}");
+    assert!(!stdout.contains("comment"), "table: {stdout}");
+}

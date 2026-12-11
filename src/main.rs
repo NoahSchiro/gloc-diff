@@ -20,7 +20,7 @@ use std::process::ExitCode;
 
 use clap::Parser;
 
-use crate::count::{Buckets, FileCount};
+use crate::count::{Buckets, Count, FileCount};
 use crate::options::cli::{Args, TableStyle};
 use tabled::builder::Builder;
 use tabled::settings::{
@@ -88,7 +88,7 @@ fn run(args: &Args) -> Result<ExitCode, Box<dyn std::error::Error>> {
         if let Some(depth) = args.depth {
             counts = count::rollup(counts, depth);
         }
-        print_table(&counts, total, args.style, args.depth);
+        print_table(&counts, total, args.style, args.simple, args.depth);
     }
 
     let failed = exceeded("src", total.source.churn(), limits.max_src)
@@ -148,31 +148,53 @@ fn classify_blob(path: Option<&str>, text: Option<&str>) -> Vec<classify::LineCl
     classify::classify_lines(text, &comments, &tests, is_test_path)
 }
 
-/// Print the churn table. `style` picks one of the tabled border presets.
-fn print_table(counts: &[FileCount], total: Buckets, style: TableStyle, depth: Option<usize>) {
+/// Print the churn table.
+///
+/// `style` picks one of the tabled border presets.
+/// `simple` prints a three-column table: file, source +/-, and source churn.
+/// `depth` will provide a summary at provided depth level (i.e. depth=1 just means show me the
+/// diff for top level dirs)
+///
+fn print_table(
+    counts: &[FileCount],
+    total: Buckets,
+    style: TableStyle,
+    simple: bool,
+    depth: Option<usize>,
+) {
     let mut builder = Builder::new();
-    builder.push_record([
-        // If we are showing directory summaries, then this
-        // column is not 'file'
-        if depth.is_some() { "" } else { "file" },
-        "lang",
-        "blank +",
-        "blank -",
-        "comment +",
-        "comment -",
-        "test +",
-        "test -",
-        "source +",
-        "source -",
-        "churn",
-    ]);
-    for count in counts {
-        builder.push_record(count_row(&count.path, count.lang, count.buckets));
+    // If we are showing directory summaries, then this
+    // column is not 'file'
+    let file_header = if depth.is_some() { "" } else { "file" };
+    if simple {
+        builder.push_record([file_header, "source +/-", "source churn"]);
+        for count in counts {
+            builder.push_record(source_row(&count.path, count.buckets.source));
+        }
+        builder.push_record(source_row("total", total.source));
+    } else {
+        builder.push_record([
+            file_header,
+            "lang",
+            "blank +",
+            "blank -",
+            "comment +",
+            "comment -",
+            "test +",
+            "test -",
+            "source +",
+            "source -",
+            "churn",
+        ]);
+        for count in counts {
+            builder.push_record(count_row(&count.path, count.lang, count.buckets));
+        }
+        builder.push_record(count_row("total", "", total));
     }
-    builder.push_record(count_row("total", "", total));
 
     let mut table = builder.build();
-    table.with(Modify::new(Columns::new(2..)).with(Alignment::right()));
+    let first_numeric = if simple { 1 } else { 2 };
+    table.with(Modify::new(Columns::new(first_numeric..)).with(Alignment::right()));
     match style {
         TableStyle::Empty => table
             .with(Style::empty())
@@ -197,7 +219,7 @@ fn print_table(counts: &[FileCount], total: Buckets, style: TableStyle, depth: O
     }
 }
 
-/// One table row: the four buckets' added and removed counts, then churn.
+/// One full table row: the four buckets' added and removed counts, then churn.
 fn count_row(file: &str, lang: &str, buckets: Buckets) -> [String; 11] {
     [
         file.to_owned(),
@@ -211,5 +233,15 @@ fn count_row(file: &str, lang: &str, buckets: Buckets) -> [String; 11] {
         buckets.source.added.to_string(),
         buckets.source.removed.to_string(),
         buckets.churn().to_string(),
+    ]
+}
+
+/// One simple table row: the file path, its source added/removed counts as
+/// one column, and their sum.
+fn source_row(file: &str, source: Count) -> [String; 3] {
+    [
+        file.to_owned(),
+        format!("+{} / -{}", source.added, source.removed),
+        source.churn().to_string(),
     ]
 }
