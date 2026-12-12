@@ -20,6 +20,9 @@ mod go;
 #[cfg(feature = "java")]
 mod java;
 
+#[cfg(feature = "json")]
+mod json;
+
 #[cfg(feature = "html")]
 mod html;
 
@@ -89,6 +92,8 @@ pub static ALL: &[Lang] = &[
     go::LANG,
     #[cfg(feature = "java")]
     java::LANG,
+    #[cfg(feature = "json")]
+    json::LANG,
     #[cfg(feature = "c")]
     cfamily::c::LANG,
     #[cfg(feature = "cpp")]
@@ -139,6 +144,8 @@ mod tests {
         assert!(for_path("cmd/app.go").is_some());
         #[cfg(feature = "java")]
         assert!(for_path("src/Demo.java").is_some());
+        #[cfg(feature = "json")]
+        assert!(for_path("config/app.json").is_some());
         #[cfg(feature = "c")]
         assert!(for_path("src/main.c").is_some());
         #[cfg(feature = "cpp")]

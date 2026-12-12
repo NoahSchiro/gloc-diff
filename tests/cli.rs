@@ -496,6 +496,57 @@ fn html_and_css_churn_counts_comments_as_comments() {
     assert_eq!(over.status.code(), Some(1));
 }
 
+#[cfg(feature = "json")]
+#[test]
+fn json_churn_counts_jsonc_comments_as_comments() {
+    let repo = Repo::new();
+    repo.commit(
+        "config.json",
+        concat!(
+            "{\n",
+            "  \"name\": \"app\",\n",
+            "  \"deps\": {\"x\": 1},\n",
+            "}\n",
+        ),
+        "base",
+    );
+    repo.branch("feature");
+    repo.commit(
+        "config.json",
+        concat!(
+            "{\n",
+            "  // the app name\n",                   // comment
+            "  \"name\": \"app\",\n",                // source
+            "  \"deps\": {\"x\": 1},\n",             // source
+            "  \"url\": \"https://example.com\",\n", // source: // inside a string
+            "}\n",
+            "\n", // blank
+        ),
+        "grow",
+    );
+
+    // Churn is 3: one comment, one source, and one blank line.
+    let within = repo.gloc(&["--base", "main", "--max-total", "3"]);
+    assert!(
+        within.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&within.stderr)
+    );
+    let over = repo.gloc(&["--base", "main", "--max-total", "2"]);
+    assert_eq!(over.status.code(), Some(1));
+
+    // The source gate sees its own bucket; a `//` inside a string value
+    // stays source, so source churn is 1.
+    let src_within = repo.gloc(&["--base", "main", "--max-src", "1"]);
+    assert!(
+        src_within.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&src_within.stderr)
+    );
+    let src_over = repo.gloc(&["--base", "main", "--max-src", "0"]);
+    assert_eq!(src_over.status.code(), Some(1));
+}
+
 #[cfg(feature = "javascript")]
 #[test]
 fn javascript_pr_splits_source_test_and_comment_churn() {
