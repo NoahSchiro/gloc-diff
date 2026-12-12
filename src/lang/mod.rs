@@ -29,6 +29,9 @@ mod python;
 #[cfg(feature = "rust")]
 mod rust;
 
+#[cfg(feature = "xml")]
+mod xml;
+
 use std::path::Path;
 
 use tree_sitter::Language;
@@ -90,6 +93,8 @@ pub static ALL: &[Lang] = &[
     cfamily::c::LANG,
     #[cfg(feature = "cpp")]
     cfamily::cpp::LANG,
+    #[cfg(feature = "xml")]
+    xml::LANG,
     // For testing only
     Lang {
         name: "stub",
@@ -138,6 +143,11 @@ mod tests {
         assert!(for_path("src/main.c").is_some());
         #[cfg(feature = "cpp")]
         assert!(for_path("src/app.cpp").is_some());
+        #[cfg(feature = "xml")]
+        {
+            assert!(for_path("config/app.xml").is_some());
+            assert!(for_path("schema.XSD").is_some());
+        }
         assert!(for_path("noext").is_none());
         assert!(for_path(".hidden").is_none());
     }

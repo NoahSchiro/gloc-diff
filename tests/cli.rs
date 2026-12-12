@@ -612,6 +612,40 @@ fn python_pr_splits_source_test_and_comment_churn() {
     assert_eq!(test_over.status.code(), Some(1));
 }
 
+#[cfg(feature = "xml")]
+#[test]
+fn xml_pr_splits_comment_and_source_churn() {
+    let repo = Repo::new();
+    repo.commit("conf.xml", "<config>\n</config>\n", "base");
+    repo.branch("feature");
+    repo.commit(
+        "conf.xml",
+        concat!(
+            "<config>\n",                     // code: unchanged
+            "\n",                               // blank
+            "<!-- Where it\n",                  // comment: block comment start
+            "     listens. -->\n",              // comment: block comment end
+            "<server port=\"8080\"/>\n",       // source
+            "<debug on=\"false\"/>\n",         // source
+            "</config>\n",                      // code: unchanged
+        ),
+        "serve",
+    );
+
+    // Churn is 5: a blank, a two-line block comment, and two source lines.
+    let within = repo.gloc(&["--base", "main", "--max-total", "5"]);
+    assert!(
+        within.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&within.stderr)
+    );
+    let over = repo.gloc(&["--base", "main", "--max-total", "4"]);
+    assert_eq!(over.status.code(), Some(1));
+
+    let src_over = repo.gloc(&["--base", "main", "--max-src", "1"]);
+    assert_eq!(src_over.status.code(), Some(1));
+}
+
 #[cfg(feature = "rust")]
 #[test]
 fn rust_pr_splits_source_test_comment_and_blank_churn() {
