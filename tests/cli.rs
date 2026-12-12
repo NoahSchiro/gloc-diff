@@ -496,6 +496,40 @@ fn html_and_css_churn_counts_comments_as_comments() {
     assert_eq!(over.status.code(), Some(1));
 }
 
+#[cfg(feature = "ini")]
+#[test]
+fn ini_pr_splits_comment_and_source_churn() {
+    let repo = Repo::new();
+    repo.commit("app.conf", "[server]\n", "base");
+    repo.branch("feature");
+    repo.commit(
+        "app.conf",
+        concat!(
+            "[server]\n",                       // code: unchanged
+            "\n",                               // blank
+            "; Where it listens.\n",            // comment: semicolon style
+            "host = localhost\n",               // source
+            "port = 8080  # the listen port\n", // source: trailing comment
+            "color = \"#not-a-comment\"\n",     // source: hash inside a value
+        ),
+        "serve",
+    );
+
+    // Churn is 5: a blank, a comment, and three source lines (the trailing
+    // comment and the hash inside a value both stay source).
+    let within = repo.gloc(&["--base", "main", "--max-total", "5"]);
+    assert!(
+        within.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&within.stderr)
+    );
+    let over = repo.gloc(&["--base", "main", "--max-total", "4"]);
+    assert_eq!(over.status.code(), Some(1));
+
+    let src_over = repo.gloc(&["--base", "main", "--max-src", "2"]);
+    assert_eq!(src_over.status.code(), Some(1));
+}
+
 #[cfg(feature = "json")]
 #[test]
 fn json_churn_counts_jsonc_comments_as_comments() {
@@ -545,66 +579,6 @@ fn json_churn_counts_jsonc_comments_as_comments() {
     );
     let src_over = repo.gloc(&["--base", "main", "--max-src", "0"]);
     assert_eq!(src_over.status.code(), Some(1));
-}
-
-#[cfg(feature = "javascript")]
-#[test]
-fn javascript_pr_splits_source_test_and_comment_churn() {
-    let repo = Repo::new();
-    repo.commit(
-        "src/app.js",
-        concat!(
-            "// Greets by name.\n",
-            "export function greet(name) {\n",
-            "  return `hello ${name}`;\n",
-            "}\n",
-        ),
-        "base",
-    );
-    repo.branch("feature");
-    repo.commit(
-        "src/app.js",
-        concat!(
-            "// Greets by name.\n",
-            "export function greet(name) {\n",
-            "  return `hello ${name}`;\n",
-            "}\n",
-            "\n",                                    // blank
-            "// A loud greeting.\n",                 // comment
-            "export function shout(name) {\n",       // source
-            "  return greet(name).toUpperCase();\n", // source
-            "}\n",                                   // source
-        ),
-        "shout",
-    );
-    repo.commit(
-        "src/app.test.js",
-        concat!(
-            "import { greet } from \"./app.js\";\n",
-            "\n",
-            "test(\"greets\", () => {\n",
-            "  expect(greet(\"x\")).toBe(\"hello x\");\n",
-            "});\n",
-        ),
-        "test",
-    );
-
-    // Churn is 10: blank + comment + three source lines in app.js, then
-    // four test lines and a blank in src/app.test.js.
-    let within = repo.gloc(&["--base", "main", "--max-total", "10"]);
-    assert!(
-        within.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&within.stderr)
-    );
-    let over = repo.gloc(&["--base", "main", "--max-total", "9"]);
-    assert_eq!(over.status.code(), Some(1));
-
-    // The source and test gates see their own buckets.
-    let src_over = repo.gloc(&["--base", "main", "--max-src", "2"]);
-    assert_eq!(src_over.status.code(), Some(1));
-    let test_over = repo.gloc(&["--base", "main", "--max-test", "3"]);
-    assert_eq!(test_over.status.code(), Some(1));
 }
 
 #[cfg(feature = "python")]

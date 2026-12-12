@@ -26,6 +26,9 @@ mod json;
 #[cfg(feature = "html")]
 mod html;
 
+#[cfg(feature = "ini")]
+mod ini;
+
 #[cfg(feature = "python")]
 mod python;
 
@@ -101,6 +104,8 @@ pub static ALL: &[Lang] = &[
     cfamily::c::LANG,
     #[cfg(feature = "cpp")]
     cfamily::cpp::LANG,
+    #[cfg(feature = "ini")]
+    ini::LANG,
     #[cfg(feature = "toml")]
     toml::LANG,
     #[cfg(feature = "yaml")]
@@ -155,6 +160,11 @@ mod tests {
         assert!(for_path("src/main.c").is_some());
         #[cfg(feature = "cpp")]
         assert!(for_path("src/app.cpp").is_some());
+        #[cfg(feature = "ini")]
+        {
+            assert!(for_path("config/app.ini").is_some());
+            assert!(for_path("setup.CFG").is_some());
+        }
         #[cfg(feature = "yaml")]
         {
             assert!(for_path("ci.yaml").is_some());
