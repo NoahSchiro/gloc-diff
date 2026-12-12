@@ -16,7 +16,7 @@ path = "src/main.rs"
 
 [features]
 default = ["rust"]
-all = ["c", "cpp", "css", "go", "html", "java", "javascript", "json", "python", "rust", "toml", "typescript"]
+all = ["c", "cpp", "css", "go", "html", "java", "javascript", "json", "python", "rust", "toml", "typescript", "yaml"]
 c = ["dep:tree-sitter-c"]
 cpp = ["dep:tree-sitter-cpp"]
 css = ["dep:tree-sitter-css"]
@@ -29,6 +29,7 @@ python = ["dep:tree-sitter-python"]
 rust = ["dep:tree-sitter-rust"]
 toml = ["dep:tree-sitter-toml-ng"]
 typescript = ["dep:tree-sitter-typescript"]
+yaml = ["dep:tree-sitter-yaml"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
@@ -51,3 +52,4 @@ tree-sitter-python = { version = "0.25.0", optional = true }
 tree-sitter-rust = { version = "0.24.2", optional = true }
 tree-sitter-toml-ng = { version = "0.7.0", optional = true }
 tree-sitter-typescript = { version = "0.23.2", optional = true }
+tree-sitter-yaml = { version = "0.7.2", optional = true }

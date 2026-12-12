@@ -1014,3 +1014,39 @@ fn toml_pr_splits_comment_and_source_churn() {
     let src_over = repo.gloc(&["--base", "main", "--max-src", "2"]);
     assert_eq!(src_over.status.code(), Some(1));
 }
+
+#[cfg(feature = "yaml")]
+#[test]
+fn yaml_pr_splits_comment_and_source_churn() {
+    let repo = Repo::new();
+    repo.commit("ci.yml", "service:\n  name: demo\n", "base");
+    repo.branch("feature");
+    repo.commit(
+        "ci.yml",
+        concat!(
+            "service:\n",                        // code: unchanged
+            "  name: demo\n",                    // code: unchanged
+            "\n",                                // blank
+            "# Where the job runs.\n",           // comment
+            "  port: 8080  # the listen port\n", // source: trailing comment
+            "  color: \"#not-a-comment\"\n",     // source: hash inside a string
+            "  script: |\n",                     // source
+            "    # not a comment\n",             // source: block scalar content
+        ),
+        "serve",
+    );
+
+    // Churn is 6: a blank, a comment, and four source lines (the trailing
+    // comment, the in-string hash, and the block scalar all stay source).
+    let within = repo.gloc(&["--base", "main", "--max-total", "6"]);
+    assert!(
+        within.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&within.stderr)
+    );
+    let over = repo.gloc(&["--base", "main", "--max-total", "5"]);
+    assert_eq!(over.status.code(), Some(1));
+
+    let src_over = repo.gloc(&["--base", "main", "--max-src", "3"]);
+    assert_eq!(src_over.status.code(), Some(1));
+}

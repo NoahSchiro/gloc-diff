@@ -32,6 +32,9 @@ mod python;
 #[cfg(feature = "rust")]
 mod rust;
 
+#[cfg(feature = "yaml")]
+mod yaml;
+
 #[cfg(feature = "toml")]
 mod toml;
 
@@ -100,6 +103,8 @@ pub static ALL: &[Lang] = &[
     cfamily::cpp::LANG,
     #[cfg(feature = "toml")]
     toml::LANG,
+    #[cfg(feature = "yaml")]
+    yaml::LANG,
     // For testing only
     Lang {
         name: "stub",
@@ -150,6 +155,11 @@ mod tests {
         assert!(for_path("src/main.c").is_some());
         #[cfg(feature = "cpp")]
         assert!(for_path("src/app.cpp").is_some());
+        #[cfg(feature = "yaml")]
+        {
+            assert!(for_path("ci.yaml").is_some());
+            assert!(for_path("ci.YML").is_some());
+        }
         #[cfg(feature = "toml")]
         assert!(for_path("Cargo.toml").is_some());
         assert!(for_path("noext").is_none());

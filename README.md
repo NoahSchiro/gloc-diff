@@ -46,11 +46,11 @@ max-total = 1000
 - [x] Python
 - [x] Typescript / Javascript
 - [x] HTML / CSS (separate `html` and `css` features)
-- [x] C
-- [x] C++
-- [x] TOML
+- [x] C/C++
 - [x] Java
 - [x] Go
+- [x] YAML
+- [x] TOML
 - [x] JSON
 
 Each language is a cargo feature, and only Rust is enabled by default. This
