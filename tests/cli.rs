@@ -621,13 +621,13 @@ fn xml_pr_splits_comment_and_source_churn() {
     repo.commit(
         "conf.xml",
         concat!(
-            "<config>\n",                     // code: unchanged
-            "\n",                               // blank
-            "<!-- Where it\n",                  // comment: block comment start
-            "     listens. -->\n",              // comment: block comment end
-            "<server port=\"8080\"/>\n",       // source
-            "<debug on=\"false\"/>\n",         // source
-            "</config>\n",                      // code: unchanged
+            "<config>\n",                // code: unchanged
+            "\n",                        // blank
+            "<!-- Where it\n",           // comment: block comment start
+            "     listens. -->\n",       // comment: block comment end
+            "<server port=\"8080\"/>\n", // source
+            "<debug on=\"false\"/>\n",   // source
+            "</config>\n",               // code: unchanged
         ),
         "serve",
     );

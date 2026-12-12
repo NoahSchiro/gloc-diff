@@ -37,11 +37,11 @@ mod tests {
     #[test]
     fn comments_are_comment_lines() {
         let text = concat!(
-            "<!-- note -->\n",                  // comment
-            "<server port=\"8080\"/>\n",        // code
-            "\n",                               // blank
-            "text content\n",                   // code
-            "<?xml version=\"1.0\"?>\n",        // code: processing instruction
+            "<!-- note -->\n",           // comment
+            "<server port=\"8080\"/>\n", // code
+            "\n",                        // blank
+            "text content\n",            // code
+            "<?xml version=\"1.0\"?>\n", // code: processing instruction
         );
         assert_eq!(
             classes(text),
