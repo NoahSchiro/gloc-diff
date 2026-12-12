@@ -938,14 +938,14 @@ fn yaml_pr_splits_comment_and_source_churn() {
     repo.commit(
         "ci.yml",
         concat!(
-            "service:\n",                      // code: unchanged
-            "  name: demo\n",                  // code: unchanged
-            "\n",                              // blank
-            "# Where the job runs.\n",         // comment
+            "service:\n",                        // code: unchanged
+            "  name: demo\n",                    // code: unchanged
+            "\n",                                // blank
+            "# Where the job runs.\n",           // comment
             "  port: 8080  # the listen port\n", // source: trailing comment
-            "  color: \"#not-a-comment\"\n",  // source: hash inside a string
-            "  script: |\n",                   // source
-            "    # not a comment\n",            // source: block scalar content
+            "  color: \"#not-a-comment\"\n",     // source: hash inside a string
+            "  script: |\n",                     // source
+            "    # not a comment\n",             // source: block scalar content
         ),
         "serve",
     );
