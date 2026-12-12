@@ -35,11 +35,14 @@ mod python;
 #[cfg(feature = "rust")]
 mod rust;
 
+#[cfg(feature = "toml")]
+mod toml;
+
 #[cfg(feature = "yaml")]
 mod yaml;
 
-#[cfg(feature = "toml")]
-mod toml;
+#[cfg(feature = "xml")]
+mod xml;
 
 use std::path::Path;
 
@@ -110,6 +113,8 @@ pub static ALL: &[Lang] = &[
     toml::LANG,
     #[cfg(feature = "yaml")]
     yaml::LANG,
+    #[cfg(feature = "xml")]
+    xml::LANG,
     // For testing only
     Lang {
         name: "stub",
@@ -172,6 +177,11 @@ mod tests {
         }
         #[cfg(feature = "toml")]
         assert!(for_path("Cargo.toml").is_some());
+        #[cfg(feature = "xml")]
+        {
+            assert!(for_path("config/app.xml").is_some());
+            assert!(for_path("schema.XSD").is_some());
+        }
         assert!(for_path("noext").is_none());
         assert!(for_path(".hidden").is_none());
     }
