@@ -36,12 +36,12 @@ mod tests {
     #[test]
     fn line_comments_are_comment_lines() {
         let text = concat!(
-            "# note\n",                 // comment
-            "[package]\n",              // code
-            "name = \"gloc\"\n",        // code
-            "\n",                       // blank
-            "# section preamble\n",     // comment
-            "[dependencies]\n",         // code
+            "# note\n",             // comment
+            "[package]\n",          // code
+            "name = \"gloc\"\n",    // code
+            "\n",                   // blank
+            "# section preamble\n", // comment
+            "[dependencies]\n",     // code
         );
         assert_eq!(
             classes(text),

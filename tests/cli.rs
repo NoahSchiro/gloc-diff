@@ -938,13 +938,13 @@ fn toml_pr_splits_comment_and_source_churn() {
     repo.commit(
         "Cargo.toml",
         concat!(
-            "[package]\n",                        // code: unchanged
-            "name = \"demo\"\n",                  // code: unchanged
-            "\n",                                 // blank
-            "# Where the demo listens.\n",        // comment
-            "[server]\n",                         // source
-            "port = 8080  # the listen port\n",    // source: trailing comment
-            "host = \"#not-a-comment\"\n",       // source: hash inside a string
+            "[package]\n",                      // code: unchanged
+            "name = \"demo\"\n",                // code: unchanged
+            "\n",                               // blank
+            "# Where the demo listens.\n",      // comment
+            "[server]\n",                       // source
+            "port = 8080  # the listen port\n", // source: trailing comment
+            "host = \"#not-a-comment\"\n",      // source: hash inside a string
         ),
         "serve",
     );
