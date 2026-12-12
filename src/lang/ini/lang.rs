@@ -37,12 +37,12 @@ mod tests {
     #[test]
     fn semicolon_and_hash_comments_are_comment_lines() {
         let text = concat!(
-            "; note\n",                 // comment
-            "[server]\n",               // code
-            "host = localhost\n",       // code
-            "\n",                       // blank
-            "# section preamble\n",     // comment
-            "[logging]\n",              // code
+            "; note\n",             // comment
+            "[server]\n",           // code
+            "host = localhost\n",   // code
+            "\n",                   // blank
+            "# section preamble\n", // comment
+            "[logging]\n",          // code
         );
         assert_eq!(
             classes(text),

@@ -505,12 +505,12 @@ fn ini_pr_splits_comment_and_source_churn() {
     repo.commit(
         "app.conf",
         concat!(
-            "[server]\n",                        // code: unchanged
-            "\n",                                 // blank
-            "; Where it listens.\n",              // comment: semicolon style
-            "host = localhost\n",                 // source
-            "port = 8080  # the listen port\n",   // source: trailing comment
-            "color = \"#not-a-comment\"\n",      // source: hash inside a value
+            "[server]\n",                       // code: unchanged
+            "\n",                               // blank
+            "; Where it listens.\n",            // comment: semicolon style
+            "host = localhost\n",               // source
+            "port = 8080  # the listen port\n", // source: trailing comment
+            "color = \"#not-a-comment\"\n",     // source: hash inside a value
         ),
         "serve",
     );
