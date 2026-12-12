@@ -964,4 +964,3 @@ fn yaml_pr_splits_comment_and_source_churn() {
     let src_over = repo.gloc(&["--base", "main", "--max-src", "3"]);
     assert_eq!(src_over.status.code(), Some(1));
 }
->>>>>>> Stashed changes

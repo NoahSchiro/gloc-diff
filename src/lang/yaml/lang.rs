@@ -37,12 +37,12 @@ mod tests {
     #[test]
     fn line_comments_are_comment_lines() {
         let text = concat!(
-            "# note\n",                 // comment
-            "service:\n",               // code
-            "  name: demo\n",           // code
-            "\n",                       // blank
-            "# section preamble\n",     // comment
-            "  port: 8080\n",           // code
+            "# note\n",             // comment
+            "service:\n",           // code
+            "  name: demo\n",       // code
+            "\n",                   // blank
+            "# section preamble\n", // comment
+            "  port: 8080\n",       // code
         );
         assert_eq!(
             classes(text),
@@ -85,11 +85,11 @@ mod tests {
     #[test]
     fn document_separators_are_code() {
         let text = concat!(
-            "---\n",      // code
-            "key: 1\n",   // code
-            "---\n",      // code
-            "# note\n",   // comment
-            "key: 2\n",   // code
+            "---\n",    // code
+            "key: 1\n", // code
+            "---\n",    // code
+            "# note\n", // comment
+            "key: 2\n", // code
         );
         assert_eq!(
             classes(text),
