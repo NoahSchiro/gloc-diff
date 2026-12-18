@@ -23,6 +23,9 @@ mod java;
 #[cfg(feature = "json")]
 mod json;
 
+#[cfg(feature = "kotlin")]
+mod kotlin;
+
 #[cfg(feature = "html")]
 mod html;
 
@@ -101,6 +104,8 @@ pub static ALL: &[Lang] = &[
     go::LANG,
     #[cfg(feature = "java")]
     java::LANG,
+    #[cfg(feature = "kotlin")]
+    kotlin::LANG,
     #[cfg(feature = "json")]
     json::LANG,
     #[cfg(feature = "c")]
@@ -159,6 +164,11 @@ mod tests {
         assert!(for_path("cmd/app.go").is_some());
         #[cfg(feature = "java")]
         assert!(for_path("src/Demo.java").is_some());
+        #[cfg(feature = "kotlin")]
+        {
+            assert!(for_path("src/Demo.kt").is_some());
+            assert!(for_path("build.gradle.KTS").is_some());
+        }
         #[cfg(feature = "json")]
         assert!(for_path("config/app.json").is_some());
         #[cfg(feature = "c")]
