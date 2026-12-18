@@ -53,12 +53,12 @@ mod tests {
     #[test]
     fn line_block_doc_and_shebang_comments_are_comment_lines() {
         let text = concat!(
-            "// line\n",                    // comment
-            "/* block\n",                   // comment
-            "   ends */\n",                 // comment
-            "/** KDoc. */\n",               // comment
-            "fun one() = 1\n",              // code
-            "val note = 1 // note\n",       // code: trailing comment
+            "// line\n",              // comment
+            "/* block\n",             // comment
+            "   ends */\n",           // comment
+            "/** KDoc. */\n",         // comment
+            "fun one() = 1\n",        // code
+            "val note = 1 // note\n", // code: trailing comment
         );
         assert_eq!(
             classes(text),
@@ -88,17 +88,17 @@ mod tests {
     #[test]
     fn junit_annotated_functions_are_test_lines() {
         let text = concat!(
-            "class A {\n",                                  // code
-            "    @Test\n",                                  // test
-            "    fun greets() {\n",                         // test
-            "        assertEquals(2, 1 + 1)\n",             // test
-            "    }\n",                                      // test
-            "    @Test(timeout = 100)\n",                   // test
-            "    fun greetsQuickly() {}\n",                 // test
-            "    @ParameterizedTest\n",                     // test
-            "    @ValueSource(strings = [\"x\"])\n",        // test
-            "    fun greetsEach(name: String) {}\n",        // test
-            "}\n",                                          // code
+            "class A {\n",                           // code
+            "    @Test\n",                           // test
+            "    fun greets() {\n",                  // test
+            "        assertEquals(2, 1 + 1)\n",      // test
+            "    }\n",                               // test
+            "    @Test(timeout = 100)\n",            // test
+            "    fun greetsQuickly() {}\n",          // test
+            "    @ParameterizedTest\n",              // test
+            "    @ValueSource(strings = [\"x\"])\n", // test
+            "    fun greetsEach(name: String) {}\n", // test
+            "}\n",                                   // code
         );
         assert_eq!(
             classes(text),
@@ -121,14 +121,14 @@ mod tests {
     #[test]
     fn nested_test_classes_are_test_lines() {
         let text = concat!(
-            "class A {\n",                 // code
-            "    @Nested\n",               // test
-            "    inner class WhenEmpty {\n",  // test
-            "        fun helper() {}\n",   // test
-            "        @Test\n",             // test
-            "        fun isEmpty() {}\n",  // test
-            "    }\n",                     // test
-            "}\n",                         // code
+            "class A {\n",                   // code
+            "    @Nested\n",                 // test
+            "    inner class WhenEmpty {\n", // test
+            "        fun helper() {}\n",     // test
+            "        @Test\n",               // test
+            "        fun isEmpty() {}\n",    // test
+            "    }\n",                       // test
+            "}\n",                           // code
         );
         assert_eq!(
             classes(text),
@@ -148,12 +148,12 @@ mod tests {
     #[test]
     fn other_annotations_are_code() {
         let text = concat!(
-            "class A {\n",                       // code
-            "    @Deprecated(\"old\")\n",        // code
-            "    fun old() = 1\n",               // code
-            "    @Suppress(\"unused\")\n",       // code
-            "    fun hidden() = 2\n",            // code
-            "}\n",                               // code
+            "class A {\n",                 // code
+            "    @Deprecated(\"old\")\n",  // code
+            "    fun old() = 1\n",         // code
+            "    @Suppress(\"unused\")\n", // code
+            "    fun hidden() = 2\n",      // code
+            "}\n",                         // code
         );
         assert_eq!(
             classes(text),
