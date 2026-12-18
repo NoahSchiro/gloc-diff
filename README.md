@@ -50,6 +50,7 @@ max-total = 1000
 - [x] C++
 - [x] XML
 - [x] Java
+- [x] Kotlin
 - [x] Go
 - [x] YAML
 - [x] TOML
