@@ -59,6 +59,7 @@ max-total = 1000
 - [x] TOML
 - [x] INI
 - [x] JSON
+- [x] Lua
 
 Each language is a cargo feature, and only Rust is enabled by default. This
 can be removed with `--no-default-features`. Otherwise, specify which language
