@@ -50,6 +50,9 @@ mod csharp;
 #[cfg(feature = "lua")]
 mod lua;
 
+#[cfg(feature = "groovy")]
+mod groovy;
+
 #[cfg(feature = "toml")]
 mod toml;
 
@@ -124,6 +127,8 @@ pub static ALL: &[Lang] = &[
     csharp::LANG,
     #[cfg(feature = "lua")]
     lua::LANG,
+    #[cfg(feature = "groovy")]
+    groovy::LANG,
     #[cfg(feature = "objc")]
     objc::LANG,
     #[cfg(feature = "json")]
@@ -197,6 +202,11 @@ mod tests {
         assert!(for_path("src/App.cs").is_some());
         #[cfg(feature = "lua")]
         assert!(for_path("src/app.lua").is_some());
+        #[cfg(feature = "groovy")]
+        {
+            assert!(for_path("src/App.groovy").is_some());
+            assert!(for_path("build.gradle").is_some());
+        }
         #[cfg(feature = "json")]
         assert!(for_path("config/app.json").is_some());
         #[cfg(feature = "c")]

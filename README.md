@@ -55,6 +55,7 @@ max-total = 1000
 - [x] Swift
 - [x] Objective-C
 - [x] Go
+- [x] Groovy
 - [x] YAML
 - [x] TOML
 - [x] INI
