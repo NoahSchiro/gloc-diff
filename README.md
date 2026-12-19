@@ -51,6 +51,7 @@ max-total = 1000
 - [x] XML
 - [x] Java
 - [x] Kotlin
+- [x] Swift
 - [x] Go
 - [x] YAML
 - [x] TOML
