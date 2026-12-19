@@ -16,7 +16,7 @@ path = "src/main.rs"
 
 [features]
 default = ["rust"]
-all = ["c", "cpp", "css", "go", "html", "ini", "java", "javascript", "json", "kotlin", "python", "rust", "swift", "toml", "typescript", "xml", "yaml"]
+all = ["c", "cpp", "css", "go", "html", "ini", "java", "javascript", "json", "kotlin", "objc", "python", "rust", "swift", "toml", "typescript", "xml", "yaml"]
 c = ["dep:tree-sitter-c"]
 cpp = ["dep:tree-sitter-cpp"]
 css = ["dep:tree-sitter-css"]
@@ -28,6 +28,7 @@ javascript = ["dep:tree-sitter-javascript"]
 json = ["dep:tree-sitter-json"]
 # TODO: there don't seem to many good options for kotlin
 kotlin = ["dep:arborium-kotlin"] 
+objc = ["dep:tree-sitter-objc"]
 python = ["dep:tree-sitter-python"]
 rust = ["dep:tree-sitter-rust"]
 swift = ["dep:tree-sitter-swift"]
@@ -55,6 +56,7 @@ tree-sitter-ini = { version = "1.4.0", optional = true }
 tree-sitter-java = { version = "0.23.5", optional = true }
 tree-sitter-javascript = { version = "0.25.0", optional = true }
 tree-sitter-json = { version = "0.24.8", optional = true }
+tree-sitter-objc = { version = "3.0.2", optional = true }
 tree-sitter-python = { version = "0.25.0", optional = true }
 tree-sitter-rust = { version = "0.24.2", optional = true }
 tree-sitter-swift = { version = "0.7.4", optional = true }

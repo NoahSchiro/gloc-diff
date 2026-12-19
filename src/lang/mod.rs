@@ -38,6 +38,9 @@ mod python;
 #[cfg(feature = "rust")]
 mod rust;
 
+#[cfg(feature = "objc")]
+mod objc;
+
 #[cfg(feature = "swift")]
 mod swift;
 
@@ -111,6 +114,8 @@ pub static ALL: &[Lang] = &[
     kotlin::LANG,
     #[cfg(feature = "swift")]
     swift::LANG,
+    #[cfg(feature = "objc")]
+    objc::LANG,
     #[cfg(feature = "json")]
     json::LANG,
     #[cfg(feature = "c")]
@@ -176,6 +181,8 @@ mod tests {
         }
         #[cfg(feature = "swift")]
         assert!(for_path("src/App.swift").is_some());
+        #[cfg(feature = "objc")]
+        assert!(for_path("src/App.m").is_some());
         #[cfg(feature = "json")]
         assert!(for_path("config/app.json").is_some());
         #[cfg(feature = "c")]
