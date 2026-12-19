@@ -44,6 +44,9 @@ mod objc;
 #[cfg(feature = "swift")]
 mod swift;
 
+#[cfg(feature = "csharp")]
+mod csharp;
+
 #[cfg(feature = "toml")]
 mod toml;
 
@@ -114,6 +117,8 @@ pub static ALL: &[Lang] = &[
     kotlin::LANG,
     #[cfg(feature = "swift")]
     swift::LANG,
+    #[cfg(feature = "csharp")]
+    csharp::LANG,
     #[cfg(feature = "objc")]
     objc::LANG,
     #[cfg(feature = "json")]
@@ -183,6 +188,8 @@ mod tests {
         assert!(for_path("src/App.swift").is_some());
         #[cfg(feature = "objc")]
         assert!(for_path("src/App.m").is_some());
+        #[cfg(feature = "csharp")]
+        assert!(for_path("src/App.cs").is_some());
         #[cfg(feature = "json")]
         assert!(for_path("config/app.json").is_some());
         #[cfg(feature = "c")]
