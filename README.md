@@ -11,14 +11,66 @@ Build:
 cargo b --release
 ```
 
+Download: 
+```bash
+cargo install gloc-diff
+```
+
 Primary usage is to check how much a branch differs from the default branch:
 ```bash
 gloc --base origin/main [--head HEAD]
 ```
 
-You can also use it to look at the difference between two commits
+You can also use it to look at the difference between any two commits:
 ```bash
-gloc --base HEAD~1
+gloc --base HEAD~9 --head HEAD~3
+```
+
+By default, `gloc` respects your `.gitignore` but this is configurable as well:
+```bash
+gloc --base origin/main --exclude '*.snap'        # globs are gitignore-style
+gloc --base origin/main --exclude 'vendor/'       # a named directory covers its contents
+gloc --base origin/main --exclude-re '\.pb\.go$'  # regexes are searched against the whole path
+gloc --base origin/main --include-re '\.(rs|py)$' # includes act as an allowlist; excludes beat includes
+```
+
+There are many more options you can explore with:
+```bash
+gloc --help
+```
+
+### CI
+
+We ship a reusable GitHub Action, [`action.yaml`](action.yaml):
+
+```yaml
+name: gloc
+
+on: [pull_request]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: gloc-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gloc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: NoahSchiro/gloc-diff@v1
+```
+
+Various defaults are set but you can change the behavior by passing inputs to the
+action. These inputs override a `.gloc.toml`. The full input list is documented
+in [`action.yaml`](action.yaml).
+
+```yaml
+- uses: NoahSchiro/gloc-diff@v1
+  with:
+    max-src: 500
 ```
 
 ## Features
@@ -66,8 +118,3 @@ Each language is a cargo feature, and only Rust is enabled by default. This
 can be removed with `--no-default-features`. Otherwise, specify which language
 you want to use via `--features "lang1","lang2"` and so on. Or `--features all`
 if you want all languages.
-
-## CI
-
-`.github/workflows/gate.yml` gates this repo's pull requests with the latest
-released binary. Copy it into your repo and tune the limits.

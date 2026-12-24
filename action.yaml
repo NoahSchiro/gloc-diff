@@ -1,0 +1,355 @@
+name: gloc
+description: >-
+  Reports source, test, comment, and blank line churn between a pull request
+  and its base branch, and posts the report as a PR comment.
+branding:
+  icon: git-compare
+  color: purple
+inputs:
+  version:
+    description: >-
+      Release tag to download the gloc binary from, e.g. v1.2.0.
+      Defaults to the latest release.
+    required: false
+    default: latest
+  token:
+    description: >-
+      Token used to download the release and post the comment.
+    required: false
+    default: ${{ github.token }}
+  repo:
+    description: >-
+      Repository that publishes the gloc release binaries, in owner/repo
+      form. Defaults to the repository this action was loaded from; only
+      set this if you copied the action into your own repo but want to keep
+      pulling binaries from elsewhere.
+    required: false
+    default: ''
+  checkout:
+    description: >-
+      Check out the repository with full history (fetch-depth: 0) before
+      running. Set to false if your workflow already checked out the repo
+      with enough history for the merge-base with the base branch to exist.
+    required: false
+    default: 'true'
+  base:
+    description: >-
+      Base ref to diff against (branch, tag, or commit), e.g. origin/main.
+      Defaults to the PR base branch on pull_request events. Required on
+      other events.
+    required: false
+    default: ''
+  head:
+    description: Head ref to diff. Defaults to HEAD, the current checkout.
+    required: false
+    default: HEAD
+  max-src:
+    description: >-
+      Warn/fail when source churn (added + removed source lines) exceeds
+      this number. Defaults to 1000. Flags override .gloc.toml, so set this
+      to '' to let a .gloc.toml limit (or no limit) apply instead.
+    required: false
+    default: '1000'
+  max-test:
+    description: Warn/fail when test churn exceeds this number.
+    required: false
+    default: ''
+  max-total:
+    description: Warn/fail when total churn exceeds this number.
+    required: false
+    default: ''
+  include:
+    description: >-
+      Only count files matching these gitignore-style globs, one per line.
+      Repeatable; unioned with include-re.
+    required: false
+    default: ''
+  exclude:
+    description: >-
+      Skip files matching these gitignore-style globs, one per line.
+      Excludes beat includes.
+    required: false
+    default: ''
+  include-re:
+    description: >-
+      Like include but regular expressions, one per line.
+    required: false
+    default: ''
+  exclude-re:
+    description: >-
+      Like exclude but regular expressions, one per line.
+    required: false
+    default: ''
+  no-gitignore:
+    description: Do not apply .gitignore rules.
+    required: false
+    default: 'false'
+  ignore-whitespace:
+    description: Ignore whitespace / formatting changes.
+    required: false
+    default: 'false'
+  style:
+    description: Border style of the churn table.
+    required: false
+    default: markdown
+  depth:
+    description: >-
+      Summarize the table at this many directory levels instead of one row
+      per file. Set to '' for per-file rows.
+    required: false
+    default: '2'
+  simple:
+    description: >-
+      Print a compact table with only file, source +/-, and source churn.
+    required: false
+    default: 'true'
+  comment:
+    description: Post or update the report as a PR comment.
+    required: false
+    default: 'true'
+  comment-marker:
+    description: >-
+      HTML comment used to find and update a previously posted report.
+      Change it to keep several gloc comments on the same PR.
+    required: false
+    default: '<!-- gloc report: do not edit -->'
+  comment-heading:
+    description: Heading of the posted report.
+    required: false
+    default: gloc report
+  summary:
+    description: Also append the report to the job summary.
+    required: false
+    default: 'true'
+  fail-on-exceeded:
+    description: >-
+      Fail the action when the churn limits are exceeded. By default the
+      report just carries a warning, like this repo's own PR gate.
+    required: false
+    default: 'false'
+
+outputs:
+  report:
+    description: The churn report table, as markdown.
+    value: ${{ steps.report.outputs.report }}
+  exceeded:
+    description: 'true when the churn limits were exceeded'
+    value: ${{ steps.report.outputs.exceeded }}
+  comment-url:
+    description: URL of the posted or updated PR comment.
+    value: ${{ steps.comment.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check out the repository
+      if: inputs.checkout == 'true'
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Download the gloc binary
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GLOC_VERSION: ${{ inputs.version }}
+        GLOC_REPO: ${{ inputs.repo || github.action_repository }}
+        GLOC_OS: ${{ runner.os }}
+        GLOC_ARCH: ${{ runner.arch }}
+      run: |
+        set -euo pipefail
+        command -v gh >/dev/null 2>&1 \
+          || { echo "::error::gh is required but not installed on this runner."; exit 1; }
+        if [[ -z "$GLOC_REPO" ]]; then
+          echo "::error::Could not determine the repository that publishes the gloc releases. Set the action's 'repo' input, e.g. NoahSchiro/gloc-diff."
+          exit 1
+        fi
+        case "$GLOC_OS/$GLOC_ARCH" in
+          Linux/X64)   pattern='gloc-x86_64-linux-musl.tar.gz' ;;
+          macOS/X64)   pattern='gloc-x86_64-macos.tar.gz' ;;
+          macOS/ARM64) pattern='gloc-aarch64-macos.tar.gz' ;;
+          *) echo "::error::No gloc release binary for $GLOC_OS/$GLOC_ARCH. Releases cover linux x86_64 and macOS x86_64/arm64."; exit 1 ;;
+        esac
+
+        work="$RUNNER_TEMP/gloc"
+        mkdir -p "$work"
+        cd "$work"
+
+        release_args=()
+        if [[ "$GLOC_VERSION" != "latest" ]]; then release_args=("$GLOC_VERSION"); fi
+        gh release download "${release_args[@]}" --repo "$GLOC_REPO" --pattern "$pattern" --clobber
+        tar --extract --gzip --file "$pattern"
+        chmod +x gloc
+
+        if gh release download "${release_args[@]}" --repo "$GLOC_REPO" \
+             --pattern 'SHA256SUMS' --clobber 2>/dev/null; then
+          if command -v sha256sum >/dev/null 2>&1; then
+            actual=$(sha256sum "$pattern" | cut -d' ' -f1)
+          else
+            actual=$(shasum -a 256 "$pattern" | cut -d' ' -f1)
+          fi
+          expected=$(grep -- "$pattern" SHA256SUMS | cut -d' ' -f1)
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::Checksum mismatch for $pattern: expected $expected, got $actual."
+            exit 1
+          fi
+        fi
+
+        ./gloc --version
+        echo "$work" >> "$GITHUB_PATH"
+
+    - name: Build the report
+      id: report
+      shell: bash
+      env:
+        GLOC_BASE: ${{ inputs.base }}
+        GLOC_HEAD: ${{ inputs.head }}
+        GLOC_MAX_SRC: ${{ inputs.max-src }}
+        GLOC_MAX_TEST: ${{ inputs.max-test }}
+        GLOC_MAX_TOTAL: ${{ inputs.max-total }}
+        GLOC_INCLUDE: ${{ inputs.include }}
+        GLOC_EXCLUDE: ${{ inputs.exclude }}
+        GLOC_INCLUDE_RE: ${{ inputs.include-re }}
+        GLOC_EXCLUDE_RE: ${{ inputs.exclude-re }}
+        GLOC_NO_GITIGNORE: ${{ inputs.no-gitignore }}
+        GLOC_IGNORE_WHITESPACE: ${{ inputs.ignore-whitespace }}
+        GLOC_STYLE: ${{ inputs.style }}
+        GLOC_DEPTH: ${{ inputs.depth }}
+        GLOC_SIMPLE: ${{ inputs.simple }}
+        GLOC_SUMMARY: ${{ inputs.summary }}
+        GLOC_MARKER: ${{ inputs.comment-marker }}
+        GLOC_HEADING: ${{ inputs.comment-heading }}
+      run: |
+        set -euo pipefail
+        work="$RUNNER_TEMP/gloc"
+        mkdir -p "$work"
+
+        base="$GLOC_BASE"
+        if [[ -z "$base" ]]; then
+          if [[ -n "${GITHUB_BASE_REF:-}" ]]; then
+            base="origin/$GITHUB_BASE_REF"
+          else
+            echo "::error::No 'base' given and this is not a pull_request event. Set the action's 'base' input, e.g. origin/main."
+            exit 1
+          fi
+        fi
+
+        args=(--base "$base" --style "$GLOC_STYLE")
+        if [[ -n "$GLOC_HEAD" ]]; then args+=(--head "$GLOC_HEAD"); fi
+        if [[ -n "$GLOC_DEPTH" ]]; then args+=(--depth "$GLOC_DEPTH"); fi
+        if [[ "$GLOC_SIMPLE" == "true" ]]; then args+=(--simple); fi
+        if [[ "$GLOC_NO_GITIGNORE" == "true" ]]; then args+=(--no-gitignore); fi
+        if [[ "$GLOC_IGNORE_WHITESPACE" == "true" ]]; then args+=(--ignore-whitespace); fi
+        if [[ -n "$GLOC_MAX_SRC" ]]; then args+=(--max-src "$GLOC_MAX_SRC"); fi
+        if [[ -n "$GLOC_MAX_TEST" ]]; then args+=(--max-test "$GLOC_MAX_TEST"); fi
+        if [[ -n "$GLOC_MAX_TOTAL" ]]; then args+=(--max-total "$GLOC_MAX_TOTAL"); fi
+        while IFS= read -r pat; do
+          if [[ -n "$pat" ]]; then args+=(--include "$pat"); fi
+        done <<<"$GLOC_INCLUDE"
+        while IFS= read -r pat; do
+          if [[ -n "$pat" ]]; then args+=(--exclude "$pat"); fi
+        done <<<"$GLOC_EXCLUDE"
+        while IFS= read -r pat; do
+          if [[ -n "$pat" ]]; then args+=(--include-re "$pat"); fi
+        done <<<"$GLOC_INCLUDE_RE"
+        while IFS= read -r pat; do
+          if [[ -n "$pat" ]]; then args+=(--exclude-re "$pat"); fi
+        done <<<"$GLOC_EXCLUDE_RE"
+
+        # Exit code 0: within limits.
+        # Exit code 1: limits exceeded.
+        # Exit code >=2: gloc failed.
+        set +e
+        gloc "${args[@]}" >"$work/report.md" 2>"$work/limits.txt"
+        status=$?
+        set -e
+
+        if [[ "$status" -ne 0 ]]; then
+          cat "$work/limits.txt" >&2
+        fi
+        if [[ "$status" -ge 2 ]]; then
+          exit 1
+        fi
+
+        if [[ "$status" -eq 1 ]]; then
+          echo "exceeded=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "exceeded=false" >> "$GITHUB_OUTPUT"
+        fi
+        {
+          echo "report<<GLOC_REPORT_EOF"
+          cat "$work/report.md"
+          echo "GLOC_REPORT_EOF"
+        } >> "$GITHUB_OUTPUT"
+
+        # Same comment body as the PR gate workflow.
+        {
+          echo "$GLOC_MARKER"
+          echo "## $GLOC_HEADING"
+          echo
+          cat "$work/report.md"
+          echo
+          if [[ "$status" -eq 1 ]]; then
+            echo "> [!WARNING]"
+            echo "> This PR exceeds the churn limits. Consider scoping it down or splitting it into smaller PRs."
+            echo
+            echo '```'
+            cat "$work/limits.txt"
+            echo '```'
+          else
+            echo "✅ Within churn limits."
+          fi
+        } > "$work/body.md"
+
+        cat "$work/report.md"
+        if [[ "$GLOC_SUMMARY" == "true" ]]; then
+          cat "$work/body.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Post the report comment
+      id: comment
+      if: >-
+        inputs.comment == 'true'
+        && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GLOC_PR_NUMBER: ${{ github.event.pull_request.number }}
+        GLOC_MARKER: ${{ inputs.comment-marker }}
+      run: |
+        set -euo pipefail
+        work="$RUNNER_TEMP/gloc"
+        body_file="$work/body.md"
+        if [[ ! -f "$body_file" ]]; then
+          echo "::warning::No gloc report was built; skipping the comment."
+          exit 0
+        fi
+        number="$GLOC_PR_NUMBER"
+
+        escaped=${GLOC_MARKER//\\/\\\\}
+        escaped=${escaped//\"/\\\"}
+        existing_id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$number/comments" \
+          --jq '.[] | select(.body | startswith("'"$escaped"'")) | .id' \
+          2>"$work/gh-error.txt" | head -n 1) || true
+
+        url=""
+        if [[ -n "$existing_id" ]]; then
+          url=$(gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing_id" \
+            -F body=@"$body_file" --jq '.html_url' 2>"$work/gh-error.txt") || true
+        else
+          url=$(gh pr comment "$number" --body-file "$body_file" 2>"$work/gh-error.txt") || true
+        fi
+
+        if [[ -z "$url" ]]; then
+          echo "::warning::Could not post or update the gloc report comment. Fork pull requests get a read-only GITHUB_TOKEN, which is the most common cause; the report is still in this run's log and job summary."
+          if [[ -s "$work/gh-error.txt" ]]; then cat "$work/gh-error.txt" >&2; fi
+          exit 0
+        fi
+        echo "url=$url" >> "$GITHUB_OUTPUT"
+
+    - name: Enforce the churn limits
+      if: inputs.fail-on-exceeded == 'true' && steps.report.outputs.exceeded == 'true'
+      shell: bash
+      run: |
+        echo "::error::gloc churn limits exceeded — see the 'Build the report' step or the report comment."
+        exit 1
