@@ -1,8 +1,18 @@
 # gloc (git lines of code)
 
-A Rust CLI that reports source, test, comment, and blank line churn between
-a PR branch and its base branch. Built for CI gates: fail when a PR adds
-too much code.
+AI has made it easy to submit 10k+ LOC PRs, but it is extremely difficult to reason
+about and properly review these. I want a quick signal in CI that indicates to me
+that a PR might be overscoped and needs to be split.
+
+This is a tool that reports source, test, comment, and blank line churn between
+a PR branch and its base branch. It is meant to be used as a CI gates to warn
+against PRs that add too much code.
+
+Why not use something like `git diff --stat`? Git cannot differentiate between
+source, tests, and comments. A typical PR will have a bit of all of these. I am
+most concerned about PR *source* churn. Having lots of tests, comments, or
+whitespace doesn't change the core business logic and is generally a lot easier
+to review than source code, so this just adds noise to the signal. 
 
 ## Usage
 
@@ -13,7 +23,8 @@ cargo b --release
 
 Download: 
 ```bash
-cargo install gloc-diff
+cargo install gloc-diff                # rust support only
+cargo install gloc-diff --features all # all supported languages
 ```
 
 Primary usage is to check how much a branch differs from the default branch:
