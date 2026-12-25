@@ -204,6 +204,47 @@ mod tests {
     }
 
     #[test]
+    fn qualified_test_attributes_are_test_lines() {
+        let text = concat!(
+            "fn a() {}\n",                                 // code
+            "#[tokio::test]\n",                            // test
+            "async fn b() {}\n",                           // test
+            "#[should_panic]\n",                           // test
+            "#[tokio::test]\n",                            // test
+            "async fn c() {}\n",                           // test
+            "#[test]\n",                                   // test
+            "#[ignore]\n",                                 // test
+            "fn d() {}\n",                                 // test
+            "#[tokio::test(flavor = \"multi_thread\")]\n", // test
+            "async fn e() {}\n",                           // test
+            "#[tokio::main]\n",                            // code
+            "async fn f() {}\n",                           // code
+            "#[test_case(1)]\n",                           // code
+            "fn g(x: i32) {}\n",                           // code
+        );
+        assert_eq!(
+            classes(text),
+            vec![
+                LineClass::Code,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Test,
+                LineClass::Code,
+                LineClass::Code,
+                LineClass::Code,
+                LineClass::Code,
+            ]
+        );
+    }
+
+    #[test]
     fn attributes_with_inner_whitespace_are_test_lines() {
         let text = concat!(
             "#[ test ]\n",        // test
