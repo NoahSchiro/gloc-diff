@@ -8,13 +8,20 @@ This is a tool that reports source, test, comment, and blank line churn between
 a PR branch and its base branch. It is meant to be used as a CI gates to warn
 against PRs that add too much code.
 
+![example report](./assets/detailed_example.png)
+<p align="center"><em>Default output shows file by file churn for each category.</em></p>
+
+![example report](./assets/example.png)
+<p align="center"><em>Simplified output to just show churn.</em></p>
+
+
 Why not use something like `git diff --stat`? Git cannot differentiate between
 source, tests, and comments. A typical PR will have a bit of all of these. I am
 most concerned about PR *source* churn. Having lots of tests, comments, or
 whitespace doesn't change the core business logic and is generally a lot easier
 to review than source code, so this just adds noise to the signal. 
 
-## Usage
+## Install
 
 Build:
 ```bash
@@ -27,7 +34,22 @@ cargo install gloc-diff                # rust support only
 cargo install gloc-diff --features all # all supported languages
 ```
 
-Primary usage is to check how much a branch differs from the default branch:
+Prebuilt binaries include all supported languages. Linux (x86_64):
+
+```bash
+curl -fsSL https://github.com/NoahSchiro/gloc-diff/releases/latest/download/gloc-x86_64-linux-musl.tar.gz | tar -xz
+sudo install gloc /usr/local/bin/
+```
+
+For macOS, replace the file name with `gloc-aarch64-macos.tar.gz` (Apple Silicon)
+or `gloc-x86_64-macos.tar.gz` (Intel).
+
+`gloc` requires `git` on your `PATH`. Checksums are in `SHA256SUMS` on the
+[releases page](https://github.com/NoahSchiro/gloc-diff/releases).
+
+## Usage
+
+The primary usage is to check how much a branch differs from the default branch:
 ```bash
 gloc --base origin/main [--head HEAD]
 ```
@@ -37,7 +59,12 @@ You can also use it to look at the difference between any two commits:
 gloc --base HEAD~9 --head HEAD~3
 ```
 
-By default, `gloc` respects your `.gitignore` but this is configurable as well:
+Or even between tags:
+```bash
+gloc --base v1.0.0 --head v1.1.0
+```
+
+By default, `gloc` only counts files from your `.gitignore` but this can be configured:
 ```bash
 gloc --base origin/main --exclude '*.snap'        # globs are gitignore-style
 gloc --base origin/main --exclude 'vendor/'       # a named directory covers its contents
